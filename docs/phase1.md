@@ -1,4 +1,4 @@
-# Phase I — Database Schema and ETL
+# Phase 1 — Database Schema and ETL
 
 ## Overview
 
@@ -59,6 +59,18 @@ By the end of Phase I, the project has:
   original files row by row.
 - A working ETL pipeline that can be re-run to reload the data.
 - A local development environment that mirrors the production setup on Render.
+
+## Parquet Reader Tool
+
+Before loading the Parquet files into the database, the team built a small
+tool to inspect them. It is located at `src/Parquet Reader (Tool)/` and
+allows browsing each Parquet file interactively.
+
+The tool shows:
+
+- Row and column counts.
+- Data types of each column.
+- The first 10 rows in a formatted table.
 
 ## Notes
 

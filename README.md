@@ -17,9 +17,9 @@ The platform supports:
 
 | Phase | Description | Status |
 |---|---|---|
-| **Phase I** | Database schema + ETL from Parquet files | ✅ In progress |
-| **Phase II** | REST API exposing the data | ⬜ Planned |
-| **Phase III** | Web dashboard with maps and charts | ⬜ Planned |
+| **Phase 1** | Database schema + ETL from Parquet files | In progress |
+| **Phase 2** | REST API exposing the data | Planned |
+| **Phase 3** | Web dashboard with maps and charts | Planned |
 
 See [`docs/phase1.md`](docs/phase1.md) for details on the current phase.
 
