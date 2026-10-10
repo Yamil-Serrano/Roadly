@@ -3,7 +3,7 @@ from tabulate import tabulate
 from pathlib import Path
 import os
 
-# Colores ANSI
+# ANSI colors
 RESET = "\033[0m"
 YELLOW = "\033[93m"
 GREEN = "\033[92m"
