@@ -1,4 +1,4 @@
-# Phase 1 — Database Schema and ETL
+# Phase I — Database Schema and ETL
 
 ## Overview
 
@@ -46,9 +46,10 @@ Parquet was chosen by the course as the input format because it is compact,
 columnar, and optimized for analytics. The ETL must read from these files
 directly, without intermediate conversions.
 
-Geometries inside the Parquet files are encoded as **WKB hex strings**. The
-ETL decodes them with PostGIS functions so they are stored natively as
-spatial types in the database, preserving their coordinates and SRID exactly.
+Geometries inside the Parquet files are encoded as **EWKB hex strings**. The
+ETL decodes them with `ST_GeomFromEWKB(decode(%s, 'hex'))` so they are stored
+natively as spatial types in the database, preserving their coordinates and
+SRID exactly.
 
 ## What This Phase Delivers
 
@@ -63,7 +64,7 @@ By the end of Phase I, the project has:
 ## Parquet Reader Tool
 
 Before loading the Parquet files into the database, the team built a small
-tool to inspect them. It is located at `src/Parquet Reader (Tool)/` and
+tool to inspect them. It is located at `src/parquet_reader_tool.py` and
 allows browsing each Parquet file interactively.
 
 The tool shows:
@@ -71,6 +72,34 @@ The tool shows:
 - Row and column counts.
 - Data types of each column.
 - The first 10 rows in a formatted table.
+
+## Database Selector
+
+The file `src/database_selector.py` handles all database connectivity for
+the project. It provides two functions:
+
+- **`get_connection()`** — returns a new `psycopg` connection using the
+  credentials from the currently loaded env file. Other scripts (like the
+  ETL) import this to talk to the database.
+
+- **`connect_to_database()`** — prompts the user to choose between the
+  **local** and **cloud** databases, loads the appropriate env file, and
+  tests the connection. It prints a clear confirmation indicating which
+  database was used.
+
+### Local vs Cloud
+
+Two env files are used:
+
+| File | Purpose | Who has it |
+|---|---|---|
+| `.env.local` | Local Docker database | Every team member |
+| `.env.render` | Production database on Render | Only the deployment member |
+
+Env files live in the `envs/` folder and are **never committed to Git**.
+
+The deployment member is the only one who needs both files. Other members
+work exclusively with `.env.local` and choose option 1 when prompted.
 
 ## Notes
 
