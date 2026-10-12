@@ -10,6 +10,9 @@ YELLOW = "\033[93m"
 BLUE = "\033[94m"
 RED = "\033[91m"
 
+def clear_screen():
+    os.system("clear" if os.name == "posix" else "cls")
+
 # Load .env from the project root
 # Each member of the team should have their own .env file with their 
 # own credentials of their local database for prototyping purposes.
@@ -19,7 +22,7 @@ def load_env(env_file):
     BASE_DIR = Path(__file__).resolve().parent.parent
     env_path = BASE_DIR / "envs" / env_file
     if not env_path.exists():
-        os.system("clear")
+        clear_screen()
         print(f"{RED}Error: [{env_file}] not found in {BASE_DIR}/envs{RESET}")
         return False
     load_dotenv(env_path, override=True)
@@ -37,7 +40,7 @@ def get_connection():
 
 
 def connect_to_database():
-    os.system("clear")
+    clear_screen()
 
     print("-------------------------------------------------------")
     print("Please select the database you want to connect to:")
@@ -52,7 +55,7 @@ def connect_to_database():
     elif choice == "2":
         env_file = ".env.render"
     else:
-        os.system("clear")
+        clear_screen()
         print(f"{RED}Invalid choice. Please select 1 or 2.{RESET}")
         return False
 
@@ -60,7 +63,7 @@ def connect_to_database():
         return False
 
     try:
-        os.system("clear")
+        clear_screen()
         with get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT version();")
