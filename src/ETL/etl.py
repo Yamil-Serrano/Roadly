@@ -1,7 +1,11 @@
 import sys
 import pandas as pd
+from pathlib import Path
 
-from database_selector import connect_to_database, get_connection, clear_screen
+from src.database_selector import connect_to_database, get_connection, clear_screen
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = PROJECT_ROOT / "phase1_official_dataset"
 
 # ANSI colors
 RESET = "\033[0m"
@@ -32,7 +36,7 @@ GEOM_COLUMNS = {"geom", "start_geom", "end_geom"}
 # panda is pd
 def load_table(table_name):
     # df gets all the argument titles and we save them in the insert query format
-    df = pd.read_parquet(f"phase1_official_dataset/{table_name}.parquet")
+    df = pd.read_parquet(f"{DATA_DIR}/{table_name}.parquet")
     columns = list(df.columns)
     # then we create a list of value types for the insert query, handling geometry columns specially
     columns_str = ", ".join(columns)
