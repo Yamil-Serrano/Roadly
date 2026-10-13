@@ -1,9 +1,13 @@
-import os
 import sys
 import pandas as pd
 
 from database_selector import connect_to_database, get_connection, clear_screen
 
+# ANSI colors
+RESET = "\033[0m"
+GREEN = "\033[92m"
+YELLOW = "\033[93m"
+RED = "\033[91m"
 
 # All Parquet files (without extension), in dependency order
 TABLES = [
@@ -22,9 +26,6 @@ TABLES = [
 
 # Columns that hold EWKB hex geometries (across all tables)
 GEOM_COLUMNS = {"geom", "start_geom", "end_geom"}
-
-DATA_DIR = "phase1_official_dataset"
-
 
 # ETL functions here:
 
@@ -55,8 +56,8 @@ def load_table(table_name):
 
     with get_connection() as conn:
         with conn.cursor() as cur:
-            for row in rows:
-                cur.execute(query, row)
+            cur.execute(f"TRUNCATE TABLE {table_name} CASCADE;") # Truncate clean the tables letting them ready for new data
+            cur.executemany(query, rows)
         conn.commit()
 
 def main():
@@ -67,10 +68,23 @@ def main():
         print("ETL aborted: could not connect to the database.")
         sys.exit(1)
 
+    print(f"{YELLOW}\nWARNING: You are about to run the ETL. This will")
+    print("TRUNCATE (Reset) all tables and insert fresh data")
+    print("from the original Parquet files.")
+    answer = input(f"\nAre you sure you want to continue? (Y/N): {RESET}").strip().upper()
+    print()
+
+    if answer != "Y":
+        print(f"{RED}\nETL aborted by the user.{RESET}")
+        sys.exit(0)
+
     for table in TABLES:
+        print(f"Inserting into: {table}")
         load_table(table)
 
-    print("All parquet files loaded successfully.")
+    print(f"{GREEN}\nAll parquet files loaded successfully.{RESET}\n")
+    print("-------------------------------------------------------\n")
 
 if __name__ == "__main__":
     main()
+
