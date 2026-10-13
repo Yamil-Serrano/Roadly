@@ -1,7 +1,6 @@
 import os
 import sys
 import pandas as pd
-from psycopg import rows
 
 from database_selector import connect_to_database, get_connection, clear_screen
 
