@@ -37,6 +37,8 @@ GEOM_COLUMNS = {"geom", "start_geom", "end_geom"}
 def load_table(table_name):
     # df gets all the argument titles and we save them in the insert query format
     df = pd.read_parquet(f"{DATA_DIR}/{table_name}.parquet")
+    #Convert NaN / NaT missing values to Python None for storage as SQL NULL
+    df = df.astype(object).where(pd.notna(df), None)
     columns = list(df.columns)
     # then we create a list of value types for the insert query, handling geometry columns specially
     columns_str = ", ".join(columns)
