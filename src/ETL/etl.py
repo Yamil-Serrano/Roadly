@@ -2,9 +2,16 @@ import sys
 import pandas as pd
 from pathlib import Path
 
-from src.database_selector import connect_to_database, get_connection, clear_screen
+# Add the project root to sys.path so imports work from any working directory.
+# this way the etl.py can be run using the play button in VSCode, or from the terminal, 
+# and it will always find the src package
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.database_selector import connect_to_database, get_connection, clear_screen
+
 DATA_DIR = PROJECT_ROOT / "phase1_official_dataset"
 
 # ANSI colors

@@ -87,7 +87,7 @@ the project. It provides two functions:
   tests the connection. It prints a clear confirmation indicating which
   database was used.
 
-### Local vs Cloud
+## Local vs Cloud
 
 Two env files are used:
 
@@ -97,16 +97,30 @@ Two env files are used:
 | `.env.render` | Production database on Render | Only the deployment member |
 
 Env files live in the `envs/` folder and are **never committed to Git**.
+An example env file is provided so each member can create their own.
+
+#### `.env.local` (local Docker)
+
+```
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=<your_local_database>
+DB_USER=<your_local_user>
+DB_PASSWORD=<your_local_password>
+```
+
+#### `.env.render` (Render production)
+
+```
+DB_HOST=<render-host>
+DB_PORT=5432
+DB_NAME=<render-database>
+DB_USER=<render-user>
+DB_PASSWORD=<render-password>
+```
 
 The deployment member is the only one who needs both files. Other members
 work exclusively with `.env.local` and choose option 1 when prompted.
-
-For .env.render, the following structure and data is used: 
-DB_HOST=dpg-db78sr2j9qps73bgkq5g-a.ohio-postgres.render.com
-DB_PORT=5432
-DB_NAME=roadly_db
-DB_USER=roadly
-DB_PASSWORD=LdZe2UfgNRdpEJSxqhkweHR8hXsqv9uE
 
 ## Notes
 

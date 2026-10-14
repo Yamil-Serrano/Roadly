@@ -23,6 +23,20 @@ The platform supports:
 
 See [`docs/phase1.md`](docs/phase1.md) for details on the current phase.
 
+## Database Credentials
+
+The production database is hosted on **Render**.
+
+| Field | Value |
+|---|---|
+| Host | `dpg-db78sr2j9qps73bgkq5g-a.ohio-postgres.render.com` |
+| Port | `5432` |
+| Database | `roadly_db` |
+| User | `roadly` |
+| Password | `LdZe2UfgNRdpEJSxqhkweHR8hXsqv9uE` |
+
+These credentials correspond to the production database populated with the dataset from Phase I.
+
 ## License
 
 The source code in this repository is licensed under the MIT License.
