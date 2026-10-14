@@ -101,6 +101,13 @@ Env files live in the `envs/` folder and are **never committed to Git**.
 The deployment member is the only one who needs both files. Other members
 work exclusively with `.env.local` and choose option 1 when prompted.
 
+For .env.render, the following structure and data is used: 
+DB_HOST=dpg-db78sr2j9qps73bgkq5g-a.ohio-postgres.render.com
+DB_PORT=5432
+DB_NAME=roadly_db
+DB_USER=roadly
+DB_PASSWORD=LdZe2UfgNRdpEJSxqhkweHR8hXsqv9uE
+
 ## Notes
 
 - No data transformations beyond the natural conversion to SQL types.
