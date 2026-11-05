@@ -1,6 +1,7 @@
 from typing import Optional
 from fastapi import FastAPI, Request
 from fastapi import FastAPI, Query, Body
+
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
@@ -9,6 +10,9 @@ from dao.parking_area import ParkingArea
 
 from handler.location_ping import LocationPingHandler
 from dao.location_ping import LocationPing
+
+from handler.trip import TripHandler
+from dao.trip import Trip
 
 
 
@@ -89,3 +93,42 @@ def get_vehicle_pings_specific(
     to_ts: Optional[str] = None
 ):
     return location_ping_handler.get_vehicle_pings(vehicle_id, limit, offset, from_ts, to_ts)
+
+#----------------------------------------------- trip endpoints ---------------------------------------------
+trip_handler = TripHandler()
+
+@app.post("/api/v1/trips", status_code=201)
+def create_trip(new_trip: Trip):
+    return trip_handler.create_trip(new_trip)
+
+@app.get("/api/v1/trips/{trip_id}")
+def get_trip_by_id(trip_id: int):
+    return trip_handler.get_trip_by_id(trip_id)
+
+@app.get("/api/v1/trips")
+def get_trips(
+    vehicle_id: Optional[int] = Query(None),
+    from_ts: Optional[str] = Query(None),
+    to_ts: Optional[str] = Query(None),
+    limit: int = 20,
+    offset: int = 0
+):
+    return trip_handler.get_trips(vehicle_id, from_ts, to_ts, limit, offset)
+
+@app.put("/api/v1/trips/{trip_id}")
+def update_trip(trip_id: int, trip_update: dict = Body(...)):
+    return trip_handler.update_trip(trip_id, trip_update)
+
+@app.delete("/api/v1/trips/{trip_id}")
+def delete_trip(trip_id: int):
+    return trip_handler.delete_trip(trip_id)
+
+@app.get("/api/v1/vehicles/{vehicle_id}/trips")
+def get_vehicle_trips(
+    vehicle_id: int,
+    limit: int = 20,
+    offset: int = 0,
+    from_ts: Optional[str] = None,
+    to_ts: Optional[str] = None
+):
+    return trip_handler.get_vehicle_trips(vehicle_id, limit, offset, from_ts, to_ts)

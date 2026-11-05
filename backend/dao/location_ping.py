@@ -1,5 +1,4 @@
 from config.dbconfig import PG_DB_CONFIG, POOL_CONFIG
-import psycopg2
 import json
 from pydantic import BaseModel
 from typing import Optional

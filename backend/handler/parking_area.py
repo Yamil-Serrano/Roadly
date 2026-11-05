@@ -29,7 +29,8 @@ class ParkingAreaHandler:
                 if len(parts) != 4:
                     raise ValueError
                 min_lon, min_lat, max_lon, max_lat = parts
-                if min_lon >= max_lon or min_lat >= max_lat:
+                # checking the WGS84 ranges and that min < max
+                if (min_lon >= max_lon or min_lat >= max_lat) or (min_lon < -180 or max_lon > 180 or min_lat < -90 or max_lat > 90):
                     raise ValueError
             except ValueError:
                 raise HTTPException(status_code=400, detail="Invalid query parameter values.")
@@ -53,8 +54,13 @@ class ParkingAreaHandler:
         if not any(k in area_update for k in allowed_fields):
             raise HTTPException(status_code=400, detail="At least one updatable field must be present.")
 
-        if "capacity" in area_update and area_update["capacity"] is not None and area_update["capacity"] < 0:
-            raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
+        if "capacity" in area_update and area_update["capacity"] is not None:
+            try:
+                capacity_val = int(area_update["capacity"])
+                if capacity_val < 0:
+                    raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
 
         result = dao.update_parking_area(parking_area_id, area_update)
         if not result:
