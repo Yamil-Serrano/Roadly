@@ -19,13 +19,18 @@ from dao.driver import Driver
 
 app = FastAPI()
 
-# intercept an 422 error and convert them in 400
-@app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    return JSONResponse(
-        status_code=400,
-        content={"detail": "Malformed geometry or invalid JSON."},
-    )
+# # intercept an 422 error and convert them in 400 in the case of malformed geometry or invalid JSON, except for driver creation which remains 422
+# @app.exception_handler(RequestValidationError)
+# async def validation_exception_handler(request: Request, exc: RequestValidationError):
+#     driver_error = (
+#         request.url.path == "/api/v1/drivers"
+#         and any(e["type"] in ("missing", "string_type") for e in exc.errors())
+#     )
+
+#     return JSONResponse(
+#         status_code=422 if driver_error else 400,
+#         content={"detail": "A required field is null or invalid." if driver_error else "Malformed geometry or invalid JSON."},
+#     )
 
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
