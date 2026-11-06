@@ -18,14 +18,34 @@ from dao.trip import Trip
 
 app = FastAPI()
 
-# intercept an 422 error and convert them in 400
+
+# GLOBAL EXCEPTION HANDLER
+# The professor spec requires 400 Bad Request for malformed JSON in specific
+# endpoints (Parking Area and Location Ping). However, other endpoints might 
+# require the default 422 Unprocessable Entity.
+# Guys if your table requires a 422 for validation errors, add your route prefix
+# to the elif block below. Otherwise, it will default to 400.
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    
+    # 1. Endpoints that REQUIRE a 400 Bad Request for malformed JSON
+    if request.url.path.startswith("/api/v1/parking-areas") or \
+       request.url.path.startswith("/api/v1/location-pings"):
+        return JSONResponse(
+            status_code=400,
+            content={"detail": "Malformed geometry or invalid JSON."},
+        )
+    
+    # Endpoints that REQUIRE a 422 Unprocessable Entity (Validation failed)
+    # Add here
+    
+    # Fallback for any other route (defaults to 400 as per general instructions 
+    # but can be changed to another thing if needed)
     return JSONResponse(
         status_code=400,
-        content={"detail": "Malformed geometry or invalid JSON."},
+        content={"detail": "Malformed JSON or invalid payload shape."},
     )
-
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()
