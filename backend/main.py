@@ -65,10 +65,14 @@ def create_vehicle(new_vehicle: Vehicle):
 def get_vehicles(
     plate_number: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
-    limit: int = Query(..., ge=0),
-    offset: int = Query(..., ge=0),
+    limit: int = Query(...),
+    offset: int = Query(...),
 ):
     return vehicle_handler.get_vehicles(plate_number=plate_number, status=status, limit=limit, offset=offset)
+
+@app.get("/api/v1/vehicles/{vehicle_id}")
+def get_vehicle_by_id(vehicle_id: int):
+    return vehicle_handler.get_vehicle_by_id(vehicle_id)
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()

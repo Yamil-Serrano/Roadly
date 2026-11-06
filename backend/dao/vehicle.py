@@ -102,24 +102,25 @@ class VehicleDAO:
 
 
 
-    def  get_vehicle_by_id(self, vehicle_id: int) -> Optional[Vehicle]:
+    def get_vehicle_by_id(self, vehicle_id: int) -> Optional[dict]:
         # Get connection from pool
         conn = self.pool.getconn()
         # now get the cursor
         cursor = conn.cursor(cursor_factory=DictCursor)
         query = """
-        select vehicle_type_id, vehicle_status_id, plate_number, make, model, year, created_at
+        select vehicle_id, vehicle_type_id, vehicle_status_id, plate_number, make, model, year, created_at
         from vehicle
         where vehicle_id = %s"""
         cursor.execute(query, (vehicle_id,))
-        result : Optional[Vehicle] = None
-        result = cursor.fetchone()
+        row = cursor.fetchone()
+        columns = [column.name for column in cursor.description]
+        result = dict(zip(columns, row)) if row is not None else None
         # Always close cursor
         cursor.close()
         # Return the connection to the pool
         self.pool.putconn(conn)
-        return -1
-
+        return result
+    
     def update_vehicle(self, vehicle_id: int,
         vehicle_type_id: Optional[int] = None,
         vehicle_status_id: Optional[int] = None,

@@ -28,6 +28,12 @@ class VehicleHandler:
         limit: int,
         offset: int,
     ):
+        if limit < 0 or offset < 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid query parameter values.",
+            )
+
         if status is not None:
             status = status.strip().lower()
             if status not in {"active", "inactive", "1", "2"}:
@@ -45,11 +51,17 @@ class VehicleHandler:
             "count": len(vehicles),
         }
     def get_vehicle_by_id(self, vehicle_id: int):
+        if vehicle_id < 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid vehicle_id.",
+            )
         dao = VehicleDAO()
         result= dao.get_vehicle_by_id(vehicle_id)
         if result is None:
             raise HTTPException(status_code=404, detail="vehicle_id does not exist.")
-        return result
+        return {"items": result}
+
     def update_vehicle(self, vehicle_id: int, updated_vehicle: Vehicle):
         dao = VehicleDAO()
         result = dao.update_vehicle(vehicle_id, updated_vehicle)
