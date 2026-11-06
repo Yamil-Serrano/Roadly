@@ -19,18 +19,44 @@ from dao.driver import Driver
 
 app = FastAPI()
 
-# # intercept an 422 error and convert them in 400 in the case of malformed geometry or invalid JSON, except for driver creation which remains 422
-# @app.exception_handler(RequestValidationError)
-# async def validation_exception_handler(request: Request, exc: RequestValidationError):
-#     driver_error = (
-#         request.url.path == "/api/v1/drivers"
-#         and any(e["type"] in ("missing", "string_type") for e in exc.errors())
-#     )
+# GLOBAL EXCEPTION HANDLER
+# The professor spec requires 400 Bad Request for malformed JSON in specific
+# endpoints (Parking Area and Location Ping). However, other endpoints might 
+# require the default 422 Unprocessable Entity.
+# Guys if your table requires a 422 for validation errors, add your route prefix
+# to the elif block below. Otherwise, it will default to 400.
 
-#     return JSONResponse(
-#         status_code=422 if driver_error else 400,
-#         content={"detail": "A required field is null or invalid." if driver_error else "Malformed geometry or invalid JSON."},
-#     )
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    
+    # 1. Endpoints that REQUIRE a 400 Bad Request for malformed JSON
+    if request.url.path.startswith("/api/v1/parking-areas") or \
+       request.url.path.startswith("/api/v1/location-pings"):
+        return JSONResponse(
+            status_code=400,
+            content={"detail": "Malformed geometry or invalid JSON."},
+        )
+    
+    # Endpoints that REQUIRE a 422 Unprocessable Entity (Validation failed)
+    # Add here
+    if request.url.path == "/api/v1/drivers" and request.method == "POST":
+        if any(
+            e["type"] in ("missing", "string_type")
+            and len(e["loc"]) > 1
+            and e["loc"][0] == "body"
+            for e in exc.errors()
+        ):
+            return JSONResponse(
+                status_code=422,
+                content={"detail": "A required field is null or invalid."},
+            )
+    # Fallback for any other route (defaults to 400 as per general instructions 
+    # but can be changed to another thing if needed)
+    return JSONResponse(
+        status_code=400,
+        content={"detail": "Malformed JSON or invalid payload shape."},
+    )
+
 
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
@@ -138,7 +164,7 @@ def get_vehicle_trips(
     to_ts: Optional[str] = None
 ):
     return trip_handler.get_vehicle_trips(vehicle_id, limit, offset, from_ts, to_ts)
-#----------------------------------------------- trip endpoints ---------------------------------------------
+#----------------------------------------------- driver endpoints ---------------------------------------------
 
 driver_handler = DriverHandler()
 
@@ -173,3 +199,5 @@ def update_driver(driver_id: int, driver_update: dict = Body(...)):
 @app.delete("/api/v1/drivers/{driver_id}")
 def delete_driver(driver_id: int):
     return driver_handler.delete_driver(driver_id)
+
+#----------------------------------------------- vehicle assignment endpoints ---------------------------------------------
