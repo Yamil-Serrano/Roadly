@@ -38,7 +38,12 @@ class VehicleHandler:
 
         dao = VehicleDAO()
         vehicles = dao.get_vehicles(plate_number=plate_number, status=status, limit=limit, offset=offset)
-        return vehicles
+        return {
+            "items": vehicles,
+            "limit": limit,
+            "offset": offset,
+            "count": len(vehicles),
+        }
     def get_vehicle_by_id(self, vehicle_id: int):
         dao = VehicleDAO()
         result= dao.get_vehicle_by_id(vehicle_id)

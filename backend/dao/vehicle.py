@@ -89,8 +89,11 @@ class VehicleDAO:
             query += " LIMIT 20 OFFSET 0"
         params.extend([limit, offset])
         cursor.execute(query, tuple(params))
-        result : List[DictRow]
-        result = cursor.fetchall()
+        columns = [column.name for column in cursor.description]
+        result = [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
         # Always close cursor
         cursor.close()
         # Return the connection to the pool
