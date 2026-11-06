@@ -39,6 +39,12 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             status_code=400,
             content={"detail": "Malformed geometry or invalid JSON."},
         )
+    if request.url.path.startswith("/api/v1/vehicles") or \
+         request.url.path.startswith("/api/v1/vehicles/{vehicle_id}"):
+          return JSONResponse(
+                status_code=400,
+                content={"detail": "Malformed JSON or invalid payload shape."},
+          )
     
     # Endpoints that REQUIRE a 422 Unprocessable Entity (Validation failed)
     # Add here
@@ -49,6 +55,20 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         status_code=400,
         content={"detail": "Malformed JSON or invalid payload shape."},
     )
+# ----------------------------------------------- vehicle endpoints ---------------------------------------------
+vehicle_handler = VehicleHandler()
+@app.post("/api/v1/vehicles")
+def create_vehicle(new_vehicle: Vehicle):
+    return vehicle_handler.create_vehicle(new_vehicle)
+
+@app.get("/api/v1/vehicles")
+def get_vehicles(
+    plate_number: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    limit: int = Query(..., ge=0),
+    offset: int = Query(..., ge=0),
+):
+    return vehicle_handler.get_vehicles(plate_number=plate_number, status=status, limit=limit, offset=offset)
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()

@@ -24,7 +24,7 @@ class VehicleDAO:
                                           POOL_CONFIG["maxconn"],
                                           **PG_DB_CONFIG)
 
-    def create_vehicle(self, new_vehicle: Vehicle) -> int:
+    def create_vehicle(self, new_vehicle: Vehicle) -> dict:
          # Get connection from pool
         conn = self.pool.getconn()
         # now get the cursor
@@ -41,23 +41,25 @@ class VehicleDAO:
         insert into 
         vehicle ({columns})
         values ({placeholders})
-        returning vehicle_id;
+        returning vehicle_id, vehicle_type_id, vehicle_status_id, plate_number,
+                  make, model, year, created_at;
         """
         cursor.execute(query, data)
-        vehicle_id = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        vehicle = dict(zip((column.name for column in cursor.description), row))
         # Commit change to DB
         conn.commit()
         # Always close cursor
         cursor.close()
         # Return the connection to the pool
         self.pool.putconn(conn)
-        return vehicle_id
+        return vehicle
 
     def get_vehicles(self,
         plate_number: Optional[str] = None,
-        vehicle_status_id: Optional[int] = None,
-        limit: int = 20,
-        offset: int = 0,
+        status: Optional[str] = None,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None,
     ) -> List[dict]:
         # Get connection from pool
         conn = self.pool.getconn()
@@ -69,14 +71,22 @@ class VehicleDAO:
         conditions = []
         params = []
         if plate_number is not None:
-            conditions.append("plate_number = %s")
-            params.append(plate_number)
-        if vehicle_status_id is not None:
+            conditions.append("plate_number ILIKE %s")
+            params.append(f"%{plate_number}%")
+        if status is not None:
             conditions.append("vehicle_status_id = %s")
-            params.append(vehicle_status_id)
+            if status == "active" or status == "1":
+                params.append(1)
+            if status == "inactive" or status == "2":
+                params.append(2)
+            
+
         if conditions:
             query += " WHERE " + " AND ".join(conditions)
-        query += " LIMIT %s OFFSET %s"
+        if limit is not None and offset is not None:
+            query += " LIMIT %s OFFSET %s"
+        else:
+            query += " LIMIT 20 OFFSET 0"
         params.extend([limit, offset])
         cursor.execute(query, tuple(params))
         result : List[DictRow]
@@ -168,5 +178,17 @@ class VehicleDAO:
             self.pool.putconn(conn)
 
         # checks if the license plate number doesn't already exist in the database
-    def distinct_plate_numbers(self):
-        pass
+    def distinct_plate_numbers(self, plate_number: str) -> bool:
+        conn = self.pool.getconn()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT 
+                    EXISTS (SELECT 1 FROM vehicle WHERE plate_number = %s)
+                    """,
+                    (plate_number,),
+                )
+                return cursor.fetchone()[0]
+        finally:
+            self.pool.putconn(conn)
