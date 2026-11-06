@@ -4,6 +4,9 @@ from fastapi import FastAPI, Query, Body
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
+from handler.vehicle import VehicleHandler
+from dao.vehicle import Vehicle
+
 from handler.parking_area import ParkingAreaHandler
 from dao.parking_area import ParkingArea
 
@@ -22,6 +25,11 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content={"detail": "Malformed geometry or invalid JSON."},
     )
 
+# ---------------------------------------- Vehicle endpoints ----------------------------------------
+vehicle_handler = VehicleHandler()
+@app.post("/api/v1/vehicles")
+def create_vehicle(new_vehicle: Vehicle):
+    return vehicle_handler.create_vehicle(new_vehicle)
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()
