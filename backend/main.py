@@ -14,7 +14,8 @@ from dao.location_ping import LocationPing
 from handler.trip import TripHandler
 from dao.trip import Trip
 
-
+from handler.driver import DriverHandler
+from dao.driver import Driver
 
 app = FastAPI()
 
@@ -132,3 +133,38 @@ def get_vehicle_trips(
     to_ts: Optional[str] = None
 ):
     return trip_handler.get_vehicle_trips(vehicle_id, limit, offset, from_ts, to_ts)
+#----------------------------------------------- trip endpoints ---------------------------------------------
+
+driver_handler = DriverHandler()
+
+
+@app.post("/api/v1/drivers", status_code=201)
+def create_driver(new_driver: Driver):
+    return driver_handler.create_driver(new_driver)
+
+
+@app.get("/api/v1/drivers")
+def get_drivers(
+    name: Optional[str] = Query(None),
+    license_number: Optional[str] = Query(None),
+    limit: int = 20,
+    offset: int = 0
+):
+    return driver_handler.get_drivers(
+        name, license_number, limit, offset
+    )
+
+
+@app.get("/api/v1/drivers/{driver_id}")
+def get_driver_by_id(driver_id: int):
+    return driver_handler.get_driver_by_id(driver_id)
+
+
+@app.put("/api/v1/drivers/{driver_id}")
+def update_driver(driver_id: int, driver_update: dict = Body(...)):
+    return driver_handler.update_driver(driver_id, driver_update)
+
+
+@app.delete("/api/v1/drivers/{driver_id}")
+def delete_driver(driver_id: int):
+    return driver_handler.delete_driver(driver_id)
