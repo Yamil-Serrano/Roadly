@@ -74,6 +74,10 @@ def get_vehicles(
 def get_vehicle_by_id(vehicle_id: int):
     return vehicle_handler.get_vehicle_by_id(vehicle_id)
 
+@app.get("/api/v1/vehicles/{vehicle_id}/current-location")
+def get_vehicle_current_location(vehicle_id: int):
+    return vehicle_handler.get_vehicle_current_location(vehicle_id)
+
 @app.put("/api/v1/vehicles/{vehicle_id}")
 def update_vehicle(vehicle_id: int, updated_vehicle: VehicleUpdate):
     return vehicle_handler.update_vehicle(vehicle_id, updated_vehicle)

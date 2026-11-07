@@ -1,5 +1,6 @@
 from dao.vehicle import VehicleDAO, Vehicle, VehicleUpdate
 from fastapi import HTTPException
+from fastapi.responses import Response
 
 class VehicleHandler:
     def create_vehicle(self, new_vehicle: Vehicle):
@@ -60,6 +61,18 @@ class VehicleHandler:
         result= dao.get_vehicle_by_id(vehicle_id)
         if result is None:
             raise HTTPException(status_code=404, detail="vehicle_id does not exist.")
+        return {"items": result}
+
+    def get_vehicle_current_location(self, vehicle_id: int):
+        if vehicle_id < 0:
+            raise HTTPException(status_code=400, detail="vehicle_id is not a positive integer.")
+
+        result = VehicleDAO().get_vehicle_current_location(vehicle_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="vehicle_id does not exist.")
+        if result["last_ping_id"] is None:
+            return Response(status_code=204)
+        result.pop("last_ping_id")
         return {"items": result}
 
     def update_vehicle(self, vehicle_id: int, updated_vehicle: VehicleUpdate):

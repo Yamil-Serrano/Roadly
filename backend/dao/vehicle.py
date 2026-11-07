@@ -1,5 +1,6 @@
 
 from datetime import datetime
+import json
 
 from config.dbconfig import PG_DB_CONFIG, POOL_CONFIG
 import psycopg2
@@ -186,6 +187,54 @@ class VehicleDAO:
         except Exception:
             conn.rollback()
             raise
+        finally:
+            self.pool.putconn(conn)
+
+    def get_vehicle_current_location(self, vehicle_id: int) -> Optional[dict]:
+        conn = self.pool.getconn()
+        try:
+            with conn.cursor(cursor_factory=DictCursor) as cursor:
+                cursor.execute(
+                    """
+                    SELECT
+                        v.vehicle_id,
+                        v.plate_number,
+                        vs.name AS status,
+                        vk.name AS vehicle_kind,
+                        ft.name AS fuel_type,
+                        vt.emissions_rating,
+                        lp.ping_id AS last_ping_id,
+                        lp.ts AS last_ts,
+                        ST_AsGeoJSON(lp.geom) AS last_geom,
+                        lp.speed_kph,
+                        lp.heading_deg
+                    FROM vehicle AS v
+                    LEFT JOIN vehicle_status AS vs
+                        ON vs.vehicle_status_id = v.vehicle_status_id
+                    LEFT JOIN vehicle_type AS vt
+                        ON vt.vehicle_type_id = v.vehicle_type_id
+                    LEFT JOIN vehicle_kind AS vk
+                        ON vk.vehicle_kind_id = vt.vehicle_kind_id
+                    LEFT JOIN fuel_type AS ft
+                        ON ft.fuel_type_id = vt.fuel_type_id
+                    LEFT JOIN (
+                        SELECT DISTINCT ON (vehicle_id)
+                            ping_id, vehicle_id, ts, geom, speed_kph, heading_deg
+                        FROM location_ping
+                        ORDER BY vehicle_id, ts DESC NULLS LAST, ping_id DESC
+                    ) AS lp
+                        ON lp.vehicle_id = v.vehicle_id
+                    WHERE v.vehicle_id = %s
+                    """,
+                    (vehicle_id,),
+                )
+                row = cursor.fetchone()
+                if row is None:
+                    return None
+                result = dict(row)
+                if result["last_geom"] is not None:
+                    result["last_geom"] = json.loads(result["last_geom"])
+                return result
         finally:
             self.pool.putconn(conn)
 
