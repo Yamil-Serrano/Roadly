@@ -1,10 +1,22 @@
 from config.dbconfig import PG_DB_CONFIG, POOL_CONFIG
+from datetime import datetime, timezone
 import json
 from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 from psycopg2.extras import DictCursor
 from psycopg2.pool import SimpleConnectionPool
 import math
+
+
+def _format_timestamp(value: Optional[datetime]) -> Optional[str]:
+    if value is None:
+        value = datetime.now(timezone.utc)
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    else:
+        value = value.astimezone(timezone.utc)
+    return value.isoformat()
+
 
 class Road_Segment(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -29,7 +41,7 @@ class Road_SegmentDAO:
             %(name)s,
             %(speed_limit_kph)s,
             ST_SetSRID(ST_GeomFromGeoJSON(%(geom)s), 4326),
-            NOW(),
+            timezone('UTC', NOW()),
             %(is_oneway)s,
             %(direction)s
         )
@@ -49,8 +61,7 @@ class Road_SegmentDAO:
         cursor.close()
         self.pool.putconn(conn)
         road_segment["geom"] = json.loads(road_segment["geom"])
-        if road_segment["created_at"] is not None:
-            road_segment["created_at"] = road_segment["created_at"].isoformat()
+        road_segment["created_at"] = _format_timestamp(road_segment["created_at"])
         return road_segment
 
 
@@ -105,8 +116,7 @@ class Road_SegmentDAO:
         for row in rows:
             data = dict(row)
             data["geom"] = json.loads(data["geom"]) if data["geom"] else None
-            if data["created_at"] is not None:
-                data["created_at"] = data["created_at"].isoformat()
+            data["created_at"] = _format_timestamp(data["created_at"])
             result.append(data)
 
         return result
@@ -161,8 +171,7 @@ class Road_SegmentDAO:
 
         road_segment = dict(row)
         road_segment["geom"] = json.loads(road_segment["geom"]) if road_segment["geom"] else None
-        if road_segment["created_at"] is not None:
-            road_segment["created_at"] = road_segment["created_at"].isoformat()
+        road_segment["created_at"] = _format_timestamp(road_segment["created_at"])
         return road_segment
     def update_road_seg(self, road_id: int, road_seg_update: dict) -> Optional[dict]:
         conn = self.pool.getconn()
@@ -199,8 +208,7 @@ class Road_SegmentDAO:
 
         road_segment = dict(row)
         road_segment["geom"] = json.loads(road_segment["geom"]) if road_segment["geom"] else None
-        if road_segment["created_at"] is not None:
-            road_segment["created_at"] = road_segment["created_at"].isoformat()
+        road_segment["created_at"] = _format_timestamp(road_segment["created_at"])
         return road_segment
 
     def delete_road_seg(self, road_id: int) -> bool:
@@ -249,7 +257,8 @@ class Road_SegmentDAO:
 
         query = """
         SELECT road_id, name, speed_limit_kph, is_oneway, direction,
-               ST_AsGeoJSON(geom) AS geom, created_at
+               ST_AsGeoJSON(geom) AS geom,
+               COALESCE(created_at, timezone('UTC', NOW())) AS created_at
         FROM road_segment
         """ + where_clause + " ORDER BY road_id LIMIT %s OFFSET %s"
         cursor.execute(query, tuple(params + [limit, offset]))
@@ -267,7 +276,7 @@ class Road_SegmentDAO:
                 "speed_limit_kph": segment["speed_limit_kph"],
                 "is_oneway": segment["is_oneway"],
                 "direction": segment["direction"],
-                "created_at": created_at.isoformat() if created_at is not None else None,
+                "created_at": _format_timestamp(created_at),
             }
             features.append({
                 "type": "Feature",
