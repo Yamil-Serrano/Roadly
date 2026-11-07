@@ -1,4 +1,4 @@
-from dao.vehicle import VehicleDAO, Vehicle
+from dao.vehicle import VehicleDAO, Vehicle, VehicleUpdate
 from fastapi import HTTPException
 
 class VehicleHandler:
@@ -62,11 +62,41 @@ class VehicleHandler:
             raise HTTPException(status_code=404, detail="vehicle_id does not exist.")
         return {"items": result}
 
-    def update_vehicle(self, vehicle_id: int, updated_vehicle: Vehicle):
+    def update_vehicle(self, vehicle_id: int, updated_vehicle: VehicleUpdate):
+        if vehicle_id < 0 or updated_vehicle is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Malformed JSON or empty payload.",
+            )
+
         dao = VehicleDAO()
-        result = dao.update_vehicle(vehicle_id, updated_vehicle)
+
+        if updated_vehicle.vehicle_type_id is not None or updated_vehicle.vehicle_status_id is not None:
+            vehicle_type_exists, vehicle_status_exists = dao.foreign_key_exists(
+                updated_vehicle.vehicle_type_id,
+                updated_vehicle.vehicle_status_id,
+            )
+            if not vehicle_type_exists or not vehicle_status_exists:
+                raise HTTPException(
+                    status_code=404,
+                    detail="vehicle_id or referenced foreign key does not exist.",
+                )
+
+        if updated_vehicle.plate_number is not None and dao.distinct_plate_numbers(updated_vehicle.plate_number):
+            raise HTTPException(
+                status_code=409,
+                detail="Updated plate_number conflicts with another vehicle.",
+            )
+
+        result = dao.update_vehicle(
+            vehicle_id,
+            vehicle_type_id=updated_vehicle.vehicle_type_id,
+            vehicle_status_id=updated_vehicle.vehicle_status_id,
+            plate_number=updated_vehicle.plate_number,
+            make=updated_vehicle.make,
+            model=updated_vehicle.model,
+            year=updated_vehicle.year,
+        )
         if result is None:
-            raise HTTPException(status_code=404, detail="vehicle_id does not exist.")
-        if result == -1:
-            raise HTTPException(status_code=400, detail="Malformed JSON or empty payload")
-        return {"message": "Vehicle updated successfully."}
+            raise HTTPException(status_code=404, detail="vehicle_id or referenced foreign key does not exist.")
+        return result

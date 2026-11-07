@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
 from handler.vehicle import VehicleHandler
-from dao.vehicle import Vehicle
+from dao.vehicle import Vehicle, VehicleUpdate
 
 from handler.parking_area import ParkingAreaHandler
 from dao.parking_area import ParkingArea
@@ -43,7 +43,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
          request.url.path.startswith("/api/v1/vehicles/{vehicle_id}"):
           return JSONResponse(
                 status_code=400,
-                content={"detail": "Malformed JSON or invalid payload shape."},
+                content={"detail": "Malformed JSON or empty payload."},
           )
     
     # Endpoints that REQUIRE a 422 Unprocessable Entity (Validation failed)
@@ -73,6 +73,10 @@ def get_vehicles(
 @app.get("/api/v1/vehicles/{vehicle_id}")
 def get_vehicle_by_id(vehicle_id: int):
     return vehicle_handler.get_vehicle_by_id(vehicle_id)
+
+@app.put("/api/v1/vehicles/{vehicle_id}")
+def update_vehicle(vehicle_id: int, updated_vehicle: VehicleUpdate):
+    return vehicle_handler.update_vehicle(vehicle_id, updated_vehicle)
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()

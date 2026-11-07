@@ -18,6 +18,15 @@ class Vehicle(BaseModel):
     year: int = Field(ge=1950, le=2100)
     vehicle_id: Optional[int] = None
 
+class VehicleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    vehicle_type_id: int
+    vehicle_status_id: int
+    plate_number: str
+    make: Optional[str] = None
+    model: Optional[str] = None
+    year: int = Field(ge=1950, le=2100)
+
 class VehicleDAO:
     def __init__(self):
         self.pool  = SimpleConnectionPool(POOL_CONFIG["minconn"],
@@ -127,12 +136,11 @@ class VehicleDAO:
         plate_number: Optional[str] = None,
         make: Optional[str] = None,
         model: Optional[str] = None,
-        year: Optional[int] = None,
-        created_at: Optional[datetime] = None):
+        year: Optional[int] = None) -> Optional[dict]:
         # Get connection from pool
         conn = self.pool.getconn()
         # now get the cursor
-        cursor = conn.cursor()  
+        cursor = conn.cursor(cursor_factory=DictCursor)
         # Dynamically create the update query based on provided fields
         data = {"vehicle_type_id": vehicle_type_id,
             "vehicle_status_id": vehicle_status_id,
@@ -140,25 +148,29 @@ class VehicleDAO:
             "make": make,
             "model": model,
             "year": year,
-            "created_at": created_at,
 }
         data = {column: value for column, value in data.items() if value is not None}
         if not data:
             cursor.close()
             self.pool.putconn(conn)
-            return False  # No fields to update
+            return None
         set_clause = ', '.join(f"{column} = %s" for column in data)
         parameters = list(data.values()) + [vehicle_id]
 
         # query to update the vehicle record
-        query = f"""UPDATE vehicle SET {set_clause} WHERE vehicle_id = %s"""
+        query = f"""UPDATE vehicle SET {set_clause}
+                    WHERE vehicle_id = %s
+                    RETURNING vehicle_id, vehicle_type_id, vehicle_status_id,
+                              plate_number, make, model, year, created_at"""
         cursor.execute(query, parameters)
+        row = cursor.fetchone()
         conn.commit()
+        result = dict(row) if row is not None else None
         # Always close cursor
         cursor.close()
         # Return the connection to the pool
         self.pool.putconn(conn)
-        return Vehicle
+        return result
 
     def delete_vehicle(self, vehicle_id: int) -> bool:
         pass
