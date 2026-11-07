@@ -8,6 +8,9 @@ from fastapi.exceptions import RequestValidationError
 from handler.vehicle import VehicleHandler
 from dao.vehicle import Vehicle, VehicleUpdate
 
+from handler.road_segment import Road_SegmentHandler
+from dao.road_segment import Road_Segment
+
 from handler.parking_area import ParkingAreaHandler
 from dao.parking_area import ParkingArea
 
@@ -34,6 +37,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     
     # 1. Endpoints that REQUIRE a 400 Bad Request for malformed JSON
     if request.url.path.startswith("/api/v1/parking-areas") or \
+        request.url.path.startswith("/api/v1/road-segments") or \
        request.url.path.startswith("/api/v1/location-pings"):
         return JSONResponse(
             status_code=400,
@@ -85,6 +89,32 @@ def update_vehicle(vehicle_id: int, updated_vehicle: VehicleUpdate):
 @app.delete("/api/v1/vehicles/{vehicle_id}")
 def delete_vehicle(vehicle_id: int):
     return vehicle_handler.delete_vehicle(vehicle_id)
+
+# ---------------------------------------- Road Segments endpoints ----------------------------------------
+RoadSeg_handler = Road_SegmentHandler()
+@app.post("/api/v1/road-segments", status_code=201)
+def create_Road_Segment(new_Road_Segment: Road_Segment):
+    return RoadSeg_handler.create_Road_Segment(new_Road_Segment)
+
+@app.get("/api/v1/road-segments")
+def get_road_segments(
+    name: Optional[str] = Query(None),
+    min_speed_kph: Optional[int] = Query(None),
+    max_speed_kph: Optional[int] = Query(None),
+    bbox: Optional[str] = Query(None),
+    limit: int = Query(20),
+    offset: int = Query(0),
+):
+    return RoadSeg_handler.get_road_seg(
+        name, min_speed_kph, max_speed_kph, bbox, limit, offset
+    )
+
+@app.get("/api/v1/road-segments/{road_id}")
+def get_road_segment_by_id(
+    road_id: int,
+    bbox: Optional[str] = Query(None),
+):
+    return RoadSeg_handler.get_road_seg_by_id(road_id, bbox)
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()
