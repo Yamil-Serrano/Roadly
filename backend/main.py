@@ -2,8 +2,14 @@ from typing import Optional
 from fastapi import FastAPI, Request
 from fastapi import FastAPI, Query, Body
 
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.exceptions import RequestValidationError
+
+from handler.vehicle import VehicleHandler
+from dao.vehicle import Vehicle, VehicleUpdate
+
+from handler.road_segment import Road_SegmentHandler
+from dao.road_segment import Road_Segment
 
 from handler.parking_area import ParkingAreaHandler
 from dao.parking_area import ParkingArea
@@ -32,13 +38,23 @@ app = FastAPI()
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     
+    if request.url.path == "/api/v1/road-segments/geojson":
+        return JSONResponse(status_code=422, content={"detail": exc.errors()})
+
     # 1. Endpoints that REQUIRE a 400 Bad Request for malformed JSON
     if request.url.path.startswith("/api/v1/parking-areas") or \
+        request.url.path.startswith("/api/v1/road-segments") or \
        request.url.path.startswith("/api/v1/location-pings"):
         return JSONResponse(
             status_code=400,
             content={"detail": "Malformed geometry or invalid JSON."},
         )
+    if request.url.path.startswith("/api/v1/vehicles") or \
+         request.url.path.startswith("/api/v1/vehicles/{vehicle_id}"):
+          return JSONResponse(
+                status_code=400,
+                content={"detail": "Malformed JSON or empty payload."},
+          )
     
     # Endpoints that REQUIRE a 422 Unprocessable Entity (Validation failed)
     # Add here
@@ -59,6 +75,91 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         status_code=400,
         content={"detail": "Malformed JSON or invalid payload shape."},
     )
+# ----------------------------------------------- vehicle endpoints ---------------------------------------------
+vehicle_handler = VehicleHandler()
+@app.post("/api/v1/vehicles")
+def create_vehicle(new_vehicle: Vehicle):
+    return vehicle_handler.create_vehicle(new_vehicle)
+
+@app.get("/api/v1/vehicles")
+def get_vehicles(
+    plate_number: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    limit: int = Query(...),
+    offset: int = Query(...),
+):
+    return vehicle_handler.get_vehicles(plate_number=plate_number, status=status, limit=limit, offset=offset)
+
+@app.get("/api/v1/vehicles/{vehicle_id}")
+def get_vehicle_by_id(vehicle_id: int):
+    return vehicle_handler.get_vehicle_by_id(vehicle_id)
+
+@app.get("/api/v1/vehicles/{vehicle_id}/current-location")
+def get_vehicle_current_location(vehicle_id: int):
+    return vehicle_handler.get_vehicle_current_location(vehicle_id)
+
+@app.put("/api/v1/vehicles/{vehicle_id}")
+def update_vehicle(vehicle_id: int, updated_vehicle: VehicleUpdate):
+    return vehicle_handler.update_vehicle(vehicle_id, updated_vehicle)
+
+@app.delete("/api/v1/vehicles/{vehicle_id}")
+def delete_vehicle(vehicle_id: int):
+    return vehicle_handler.delete_vehicle(vehicle_id)
+
+# ---------------------------------------- Road Segments endpoints ----------------------------------------
+RoadSeg_handler = Road_SegmentHandler()
+@app.post("/api/v1/road-segments", status_code=201)
+def create_Road_Segment(new_Road_Segment: Road_Segment):
+    return RoadSeg_handler.create_Road_Segment(new_Road_Segment)
+
+@app.get("/api/v1/road-segments")
+def get_road_segments(
+    name: Optional[str] = Query(None),
+    min_speed_kph: Optional[int] = Query(None),
+    max_speed_kph: Optional[int] = Query(None),
+    bbox: Optional[str] = Query(None),
+    limit: int = Query(20),
+    offset: int = Query(0),
+):
+    return RoadSeg_handler.get_road_seg(
+        name, min_speed_kph, max_speed_kph, bbox, limit, offset
+    )
+
+
+
+@app.get("/api/v1/road-segments/geojson")
+def get_road_segments_geojson(
+    limit: int = Query(..., ge=0),
+    offset: int = Query(..., ge=0),
+    name: Optional[str] = Query(None),
+    min_speed_kph: Optional[int] = Query(None, ge=0),
+    max_speed_kph: Optional[int] = Query(None, ge=0),
+):
+    feature_collection = RoadSeg_handler.road_seg_geojson(
+        limit=limit,
+        offset=offset,
+        name=name,
+        min_speed_kph=min_speed_kph,
+        max_speed_kph=max_speed_kph,
+    )
+    return JSONResponse(
+        content=feature_collection,
+        media_type="application/geo+json",
+    )
+
+@app.get("/api/v1/road-segments/{road_id}")
+def get_road_segment_by_id(
+    road_id: int,
+):
+    return RoadSeg_handler.get_road_seg_by_id(road_id)
+
+@app.patch("/api/v1/road-segments/{road_id}")
+def update_road_segment(road_id: int, road_seg_update: dict = Body(...)):
+    return RoadSeg_handler.update_road_seg(road_id, road_seg_update)
+
+@app.delete("/api/v1/road-segments/{road_id}")
+def delete_road_segment(road_id: int):
+    return RoadSeg_handler.delete_road_seg(road_id)
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()
