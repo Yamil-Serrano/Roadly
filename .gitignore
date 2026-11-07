@@ -7,3 +7,5 @@ __pycache__/
 .DS_Store
 *.log
 .vscode/settings.json
+verify_etl_fixed_v2.py
+.venv/

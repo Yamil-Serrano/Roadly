@@ -14,10 +14,13 @@ from dao.location_ping import LocationPing
 from handler.trip import TripHandler
 from dao.trip import Trip
 
+from handler.driver import DriverHandler
+from dao.driver import Driver
 
+from handler.vehicle_assignment import VehicleAssignmentHandler
+from dao.vehicle_assignment import VehicleAssignment
 
 app = FastAPI()
-
 
 # GLOBAL EXCEPTION HANDLER
 # The professor spec requires 400 Bad Request for malformed JSON in specific
@@ -39,7 +42,17 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     
     # Endpoints that REQUIRE a 422 Unprocessable Entity (Validation failed)
     # Add here
-    
+    if request.url.path == "/api/v1/drivers" and request.method == "POST":
+        if any(
+            e["type"] in ("missing", "string_type")
+            and len(e["loc"]) > 1
+            and e["loc"][0] == "body"
+            for e in exc.errors()
+        ):
+            return JSONResponse(
+                status_code=422,
+                content={"detail": "A required field is null or invalid."},
+            )
     # Fallback for any other route (defaults to 400 as per general instructions 
     # but can be changed to another thing if needed)
     return JSONResponse(
@@ -152,3 +165,77 @@ def get_vehicle_trips(
     to_ts: Optional[str] = None
 ):
     return trip_handler.get_vehicle_trips(vehicle_id, limit, offset, from_ts, to_ts)
+#----------------------------------------------- driver endpoints ---------------------------------------------
+
+driver_handler = DriverHandler()
+
+
+@app.post("/api/v1/drivers", status_code=201)
+def create_driver(new_driver: Driver):
+    return driver_handler.create_driver(new_driver)
+
+
+@app.get("/api/v1/drivers")
+def get_drivers(
+    name: Optional[str] = Query(None),
+    license_number: Optional[str] = Query(None),
+    limit: int = 20,
+    offset: int = 0
+):
+    return driver_handler.get_drivers(
+        name, license_number, limit, offset
+    )
+
+
+@app.get("/api/v1/drivers/{driver_id}")
+def get_driver_by_id(driver_id: int):
+    return driver_handler.get_driver_by_id(driver_id)
+
+
+@app.put("/api/v1/drivers/{driver_id}")
+def update_driver(driver_id: int, driver_update: dict = Body(...)):
+    return driver_handler.update_driver(driver_id, driver_update)
+
+
+@app.delete("/api/v1/drivers/{driver_id}")
+def delete_driver(driver_id: int):
+    return driver_handler.delete_driver(driver_id)
+
+# ---------------------------------------- vehicle assignment endpoints ----------------------------------------
+
+assignment_handler = VehicleAssignmentHandler()
+
+
+@app.post("/api/v1/vehicle-assignments", status_code=201)
+def create_assignment(new_assignment: VehicleAssignment):
+    return assignment_handler.create_assignment(new_assignment)
+
+
+@app.get("/api/v1/vehicle-assignments")
+def get_assignments(
+    vehicle_id: Optional[int] = Query(None),
+    driver_id: Optional[int] = Query(None),
+    active: Optional[bool] = Query(None),
+    limit: int = 20,
+    offset: int = 0
+):
+    return assignment_handler.get_assignments(
+        vehicle_id, driver_id, active, limit, offset
+    )
+
+
+@app.get("/api/v1/vehicle-assignments/{assignment_id}")
+def get_assignment_by_id(assignment_id: int):
+    return assignment_handler.get_assignment_by_id(assignment_id)
+
+
+@app.put("/api/v1/vehicle-assignments/{assignment_id}")
+def update_assignment(assignment_id: int, assignment_update: dict = Body(...)):
+    return assignment_handler.update_assignment(
+        assignment_id, assignment_update
+    )
+
+
+@app.delete("/api/v1/vehicle-assignments/{assignment_id}")
+def delete_assignment(assignment_id: int):
+    return assignment_handler.delete_assignment(assignment_id)
