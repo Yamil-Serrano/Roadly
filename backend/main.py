@@ -17,6 +17,9 @@ from dao.trip import Trip
 from handler.driver import DriverHandler
 from dao.driver import Driver
 
+from handler.vehicle_assignment import VehicleAssignmentHandler
+from dao.vehicle_assignment import VehicleAssignment
+
 app = FastAPI()
 
 # GLOBAL EXCEPTION HANDLER
@@ -201,3 +204,42 @@ def delete_driver(driver_id: int):
     return driver_handler.delete_driver(driver_id)
 
 #----------------------------------------------- vehicle assignment endpoints ---------------------------------------------
+
+# ---------------------------------------- vehicle assignment endpoints ----------------------------------------
+
+assignment_handler = VehicleAssignmentHandler()
+
+
+@app.post("/api/v1/vehicle-assignments", status_code=201)
+def create_assignment(new_assignment: VehicleAssignment):
+    return assignment_handler.create_assignment(new_assignment)
+
+
+@app.get("/api/v1/vehicle-assignments")
+def get_assignments(
+    vehicle_id: Optional[int] = Query(None),
+    driver_id: Optional[int] = Query(None),
+    active: Optional[bool] = Query(None),
+    limit: int = 20,
+    offset: int = 0
+):
+    return assignment_handler.get_assignments(
+        vehicle_id, driver_id, active, limit, offset
+    )
+
+
+@app.get("/api/v1/vehicle-assignments/{assignment_id}")
+def get_assignment_by_id(assignment_id: int):
+    return assignment_handler.get_assignment_by_id(assignment_id)
+
+
+@app.put("/api/v1/vehicle-assignments/{assignment_id}")
+def update_assignment(assignment_id: int, assignment_update: dict = Body(...)):
+    return assignment_handler.update_assignment(
+        assignment_id, assignment_update
+    )
+
+
+@app.delete("/api/v1/vehicle-assignments/{assignment_id}")
+def delete_assignment(assignment_id: int):
+    return assignment_handler.delete_assignment(assignment_id)
