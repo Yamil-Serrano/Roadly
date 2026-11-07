@@ -60,8 +60,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content={"detail": "Malformed JSON or invalid payload shape."},
     )
 
-
-
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()
 
@@ -202,8 +200,6 @@ def update_driver(driver_id: int, driver_update: dict = Body(...)):
 @app.delete("/api/v1/drivers/{driver_id}")
 def delete_driver(driver_id: int):
     return driver_handler.delete_driver(driver_id)
-
-#----------------------------------------------- vehicle assignment endpoints ---------------------------------------------
 
 # ---------------------------------------- vehicle assignment endpoints ----------------------------------------
 
