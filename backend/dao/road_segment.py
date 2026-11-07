@@ -1,16 +1,17 @@
 from config.dbconfig import PG_DB_CONFIG, POOL_CONFIG
 import json
 from typing import Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from psycopg2.extras import DictCursor
 from psycopg2.pool import SimpleConnectionPool
 import math
 
 class Road_Segment(BaseModel):
-    name: str
-    speed_limit_kph: Optional[int] = None
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1)
+    speed_limit_kph: Optional[int] = Field(default=None, strict=True, ge=0)
     geom: dict
-    is_oneway: bool
+    is_oneway: Optional[bool] = None
     direction: Literal["both", "forward"]
     road_id: Optional[int] = None
 
@@ -110,7 +111,8 @@ class Road_SegmentDAO:
 
         return result
 
-    def validate_linestring(self, geom: dict) -> bool:
+    @staticmethod
+    def validate_linestring(geom: dict) -> bool:
             if geom.get("type") != "LineString":
                 return False
     

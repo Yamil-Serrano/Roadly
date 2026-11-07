@@ -4,14 +4,11 @@ from typing import Optional
 
 class Road_SegmentHandler:
     def create_Road_Segment(self, new_Road_Seg: Road_Segment):
-        dao = Road_SegmentDAO()
-        # checking that kph e is not negative
-        if new_Road_Seg.speed_limit_kph is not None and new_Road_Seg.speed_limit_kph < 0:
-            raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
-        valid_geom = dao.validate_linestring(new_Road_Seg.geom)
-        if not valid_geom:
+        new_Road_Seg.is_oneway = new_Road_Seg.direction == "forward"
+        if not Road_SegmentDAO.validate_linestring(new_Road_Seg.geom):
             raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
 
+        dao = Road_SegmentDAO()
         return dao.create_Road_Segment(new_Road_Seg)
 
     def get_road_seg(
