@@ -173,7 +173,38 @@ class VehicleDAO:
         return result
 
     def delete_vehicle(self, vehicle_id: int) -> bool:
-        pass
+        conn = self.pool.getconn()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM vehicle WHERE vehicle_id = %s",
+                    (vehicle_id,),
+                )
+                deleted = cursor.rowcount == 1
+            conn.commit()
+            return deleted
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            self.pool.putconn(conn)
+
+    def vehicle_has_references(self, vehicle_id: int) -> bool:
+        conn = self.pool.getconn()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT
+                        EXISTS (SELECT 1 FROM location_ping WHERE vehicle_id = %s)
+                        OR EXISTS (SELECT 1 FROM trip WHERE vehicle_id = %s)
+                        OR EXISTS (SELECT 1 FROM vehicle_assignment WHERE vehicle_id = %s)
+                    """,
+                    (vehicle_id, vehicle_id, vehicle_id),
+                )
+                return cursor.fetchone()[0]
+        finally:
+            self.pool.putconn(conn)
 
     # helper functions
     # check if foreign key exists in the table

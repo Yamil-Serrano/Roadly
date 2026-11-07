@@ -78,6 +78,10 @@ def get_vehicle_by_id(vehicle_id: int):
 def update_vehicle(vehicle_id: int, updated_vehicle: VehicleUpdate):
     return vehicle_handler.update_vehicle(vehicle_id, updated_vehicle)
 
+@app.delete("/api/v1/vehicles/{vehicle_id}")
+def delete_vehicle(vehicle_id: int):
+    return vehicle_handler.delete_vehicle(vehicle_id)
+
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()
 

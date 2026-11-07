@@ -100,3 +100,18 @@ class VehicleHandler:
         if result is None:
             raise HTTPException(status_code=404, detail="vehicle_id or referenced foreign key does not exist.")
         return result
+    def delete_vehicle(self, vehicle_id: int):
+        dao = VehicleDAO()
+        if dao.vehicle_has_references(vehicle_id):
+            raise HTTPException(
+                status_code=409,
+                detail="Deletion is blocked by business rules /foreign key constraints.",
+            )
+
+        result = dao.delete_vehicle(vehicle_id)
+        if not result:
+            raise HTTPException(
+                status_code=404,
+                detail="vehicle_id does not exist.",
+            )
+        return {"message": "Vehicle deleted successfully.", "vehicle_id": vehicle_id}
