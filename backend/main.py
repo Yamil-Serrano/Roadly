@@ -2,7 +2,7 @@ from typing import Optional
 from fastapi import FastAPI, Request
 from fastapi import FastAPI, Query, Body
 
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.exceptions import RequestValidationError
 
 from handler.vehicle import VehicleHandler
@@ -35,6 +35,9 @@ app = FastAPI()
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     
+    if request.url.path == "/api/v1/road-segments/geojson":
+        return JSONResponse(status_code=422, content={"detail": exc.errors()})
+
     # 1. Endpoints that REQUIRE a 400 Bad Request for malformed JSON
     if request.url.path.startswith("/api/v1/parking-areas") or \
         request.url.path.startswith("/api/v1/road-segments") or \
@@ -109,12 +112,41 @@ def get_road_segments(
         name, min_speed_kph, max_speed_kph, bbox, limit, offset
     )
 
+
+
+@app.get("/api/v1/road-segments/geojson")
+def get_road_segments_geojson(
+    limit: int = Query(..., ge=0),
+    offset: int = Query(..., ge=0),
+    name: Optional[str] = Query(None),
+    min_speed_kph: Optional[int] = Query(None, ge=0),
+    max_speed_kph: Optional[int] = Query(None, ge=0),
+):
+    feature_collection = RoadSeg_handler.road_seg_geojson(
+        limit=limit,
+        offset=offset,
+        name=name,
+        min_speed_kph=min_speed_kph,
+        max_speed_kph=max_speed_kph,
+    )
+    return JSONResponse(
+        content=feature_collection,
+        media_type="application/geo+json",
+    )
+
 @app.get("/api/v1/road-segments/{road_id}")
 def get_road_segment_by_id(
     road_id: int,
-    bbox: Optional[str] = Query(None),
 ):
-    return RoadSeg_handler.get_road_seg_by_id(road_id, bbox)
+    return RoadSeg_handler.get_road_seg_by_id(road_id)
+
+@app.patch("/api/v1/road-segments/{road_id}")
+def update_road_segment(road_id: int, road_seg_update: dict = Body(...)):
+    return RoadSeg_handler.update_road_seg(road_id, road_seg_update)
+
+@app.delete("/api/v1/road-segments/{road_id}")
+def delete_road_segment(road_id: int):
+    return RoadSeg_handler.delete_road_seg(road_id)
 
 # ---------------------------------------- parking area endpoints ----------------------------------------
 parking_handler = ParkingAreaHandler()

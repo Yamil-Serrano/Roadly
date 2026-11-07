@@ -137,7 +137,7 @@ class Road_SegmentDAO:
     
             return True
 
-    def get_road_seg_by_id(self, road_id: int, bbox: Optional[str] = None) -> Optional[dict]:
+    def get_road_seg_by_id(self, road_id: int) -> Optional[dict]:
         conn = self.pool.getconn()
         cursor = conn.cursor(cursor_factory=DictCursor)
 
@@ -148,14 +148,6 @@ class Road_SegmentDAO:
         WHERE road_id = %s
         """
         params = [road_id]
-
-        if bbox:
-            coords = bbox.split(",")
-            if len(coords) == 4:
-                query += """
-                AND ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))
-                """
-                params.extend(coords)
 
         cursor.execute(query, tuple(params))
         row = cursor.fetchone()
@@ -170,4 +162,121 @@ class Road_SegmentDAO:
         if road_segment["created_at"] is not None:
             road_segment["created_at"] = road_segment["created_at"].isoformat()
         return road_segment
-    
+    def update_road_seg(self, road_id: int, road_seg_update: dict) -> Optional[dict]:
+        conn = self.pool.getconn()
+        cursor = conn.cursor(cursor_factory=DictCursor)
+
+        set_clauses = []
+        params = []
+        for field, value in road_seg_update.items():
+            if field == "geom":
+                set_clauses.append(
+                    "geom = ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326)"
+                )
+                params.append(json.dumps(value))
+            else:
+                set_clauses.append(f"{field} = %s")
+                params.append(value)
+
+        params.append(road_id)
+        query = f"""
+        UPDATE road_segment
+        SET {", ".join(set_clauses)}
+        WHERE road_id = %s
+        RETURNING road_id, name, speed_limit_kph, is_oneway, direction,
+                  ST_AsGeoJSON(geom) AS geom, created_at;
+        """
+        cursor.execute(query, tuple(params))
+        row = cursor.fetchone()
+        conn.commit()
+        cursor.close()
+        self.pool.putconn(conn)
+
+        if row is None:
+            return None
+
+        road_segment = dict(row)
+        road_segment["geom"] = json.loads(road_segment["geom"]) if road_segment["geom"] else None
+        if road_segment["created_at"] is not None:
+            road_segment["created_at"] = road_segment["created_at"].isoformat()
+        return road_segment
+
+    def delete_road_seg(self, road_id: int) -> bool:
+        conn = self.pool.getconn()
+        cursor = conn.cursor()
+        cursor.execute(
+            "DELETE FROM road_segment WHERE road_id = %s",
+            (road_id,),
+        )
+        deleted = cursor.rowcount > 0
+        conn.commit()
+        cursor.close()
+        self.pool.putconn(conn)
+        return deleted
+
+    def road_seg_geojson(
+        self,
+        limit: int,
+        offset: int,
+        name: Optional[str] = None,
+        min_speed_kph: Optional[int] = None,
+        max_speed_kph: Optional[int] = None,
+    ) -> dict:
+        conditions = []
+        params = []
+
+        if name is not None:
+            conditions.append("name ILIKE %s")
+            params.append(f"%{name}%")
+        if min_speed_kph is not None:
+            conditions.append("speed_limit_kph >= %s")
+            params.append(min_speed_kph)
+        if max_speed_kph is not None:
+            conditions.append("speed_limit_kph <= %s")
+            params.append(max_speed_kph)
+
+        where_clause = " WHERE " + " AND ".join(conditions) if conditions else ""
+        conn = self.pool.getconn()
+        cursor = conn.cursor(cursor_factory=DictCursor)
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM road_segment" + where_clause,
+            tuple(params),
+        )
+        count = cursor.fetchone()[0]
+
+        query = """
+        SELECT road_id, name, speed_limit_kph, is_oneway, direction,
+               ST_AsGeoJSON(geom) AS geom, created_at
+        FROM road_segment
+        """ + where_clause + " ORDER BY road_id LIMIT %s OFFSET %s"
+        cursor.execute(query, tuple(params + [limit, offset]))
+        rows = cursor.fetchall()
+        cursor.close()
+        self.pool.putconn(conn)
+
+        features = []
+        for row in rows:
+            segment = dict(row)
+            created_at = segment["created_at"]
+            properties = {
+                "road_id": segment["road_id"],
+                "name": segment["name"],
+                "speed_limit_kph": segment["speed_limit_kph"],
+                "is_oneway": segment["is_oneway"],
+                "direction": segment["direction"],
+                "created_at": created_at.isoformat() if created_at is not None else None,
+            }
+            features.append({
+                "type": "Feature",
+                "geometry": json.loads(segment["geom"]) if segment["geom"] else None,
+                "properties": properties,
+            })
+
+        return {
+            "type": "FeatureCollection",
+            "count": count,
+            "limit": limit,
+            "offset": offset,
+            "features": features,
+        }
