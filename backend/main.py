@@ -49,12 +49,16 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             status_code=400,
             content={"detail": "Malformed geometry or invalid JSON."},
         )
-    if request.url.path.startswith("/api/v1/vehicles") or \
-         request.url.path.startswith("/api/v1/vehicles/{vehicle_id}"):
-          return JSONResponse(
+    if request.url.path.startswith("/api/v1/vehicles"):
+        if request.method in {"POST", "PUT"}:
+            return JSONResponse(
                 status_code=400,
                 content={"detail": "Malformed JSON or empty payload."},
-          )
+            )
+        return JSONResponse(
+            status_code=400,
+            content={"detail": "Invalid query parameter values."},
+        )
     
     # Endpoints that REQUIRE a 422 Unprocessable Entity (Validation failed)
     # Add here
@@ -77,7 +81,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 # ----------------------------------------------- vehicle endpoints ---------------------------------------------
 vehicle_handler = VehicleHandler()
-@app.post("/api/v1/vehicles")
+@app.post("/api/v1/vehicles", status_code=201)
 def create_vehicle(new_vehicle: Vehicle):
     return vehicle_handler.create_vehicle(new_vehicle)
 
@@ -85,8 +89,8 @@ def create_vehicle(new_vehicle: Vehicle):
 def get_vehicles(
     plate_number: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
-    limit: int = Query(...),
-    offset: int = Query(...),
+    limit: int = Query(20),
+    offset: int = Query(0),
 ):
     return vehicle_handler.get_vehicles(plate_number=plate_number, status=status, limit=limit, offset=offset)
 
@@ -153,7 +157,7 @@ def get_road_segment_by_id(
 ):
     return RoadSeg_handler.get_road_seg_by_id(road_id)
 
-@app.patch("/api/v1/road-segments/{road_id}")
+@app.put("/api/v1/road-segments/{road_id}")
 def update_road_segment(road_id: int, road_seg_update: dict = Body(...)):
     return RoadSeg_handler.update_road_seg(road_id, road_seg_update)
 
