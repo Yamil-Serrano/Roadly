@@ -54,7 +54,7 @@ class ParkingAreaDAO:
         """
         
         # Converting the geom dictionary to a JSON string for insertion
-        params = new_area.model_dump(exclude_none=True)
+        params = new_area.model_dump()
         params["geom"] = json.dumps(params["geom"])
         
         cursor.execute(query, params)
@@ -66,23 +66,31 @@ class ParkingAreaDAO:
         
         return area_id
 
-    def get_parking_areas(self, bbox: Optional[str] = None, limit: int = 20, offset: int = 0) -> List[ParkingArea]:
+    def get_parking_areas(self, name: Optional[str] = None, bbox: Optional[str] = None, limit: int = 20, offset: int = 0) -> List[dict]:
         conn = self.pool.getconn()
         cursor = conn.cursor(cursor_factory=DictCursor)
         
+        # taking out the ST_AsGeoJSON(geom)
         query = """
-        select parking_area_id, name, capacity, ST_AsGeoJSON(geom) as geom, created_at
+        select parking_area_id, name, capacity, created_at
         from parking_area
         """
+        conditions = []
         params = []
         
+        if name:
+            conditions.append("name = %s")
+            params.append(name)
+            
         if bbox:
-            # The professor asks for bbox as: "minLon,minLat,maxLon,maxLat"
             coords = bbox.split(",")
             if len(coords) == 4:
-                query += " WHERE ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))"
+                conditions.append("ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))")
                 params.extend(coords)
                 
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+            
         query += " LIMIT %s OFFSET %s"
         params.extend([limit, offset])
         
@@ -95,13 +103,12 @@ class ParkingAreaDAO:
         result = []
         for row in rows:
             data = dict(row)
-            data["geom"] = json.loads(data["geom"])
             if data["created_at"]:
                 data["created_at"] = data["created_at"].strftime("%Y-%m-%dT%H:%M:%SZ")
-            result.append(ParkingArea(**data))
+            result.append(data) # returning the raw dictionary
             
         return result
-
+    
     def update_parking_area(self, parking_area_id: int, area_update: dict) -> bool:
         conn = self.pool.getconn()
         cursor = conn.cursor(cursor_factory=DictCursor)

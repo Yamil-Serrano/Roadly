@@ -174,17 +174,18 @@ def create_parking_area(new_area: ParkingArea):
 
 @app.get("/api/v1/parking-areas")
 def get_parking_areas(
+    name: Optional[str] = Query(None),
     bbox: Optional[str] = Query(None),
     limit: int = 20,
     offset: int = 0
 ):
-    return parking_handler.get_parking_areas(bbox, limit, offset)
+    return parking_handler.get_parking_areas(name, bbox, limit, offset)
 
 @app.get("/api/v1/parking-areas/{parking_area_id}")
 def get_parking_area(parking_area_id: int):
     return parking_handler.get_parking_area_by_id(parking_area_id)
 
-@app.patch("/api/v1/parking-areas/{parking_area_id}")
+@app.put("/api/v1/parking-areas/{parking_area_id}")
 def update_parking_area(parking_area_id: int, area_update: dict = Body(...)):
     return parking_handler.update_parking_area(parking_area_id, area_update)
 

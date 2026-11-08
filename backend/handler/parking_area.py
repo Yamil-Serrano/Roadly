@@ -3,6 +3,9 @@ from fastapi import HTTPException
 
 class ParkingAreaHandler:
     def create_parking_area(self, new_area: ParkingArea):
+        #validate capacity is non-negative if provided
+        if new_area.capacity is not None and new_area.capacity < 0:
+            raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
         dao = ParkingAreaDAO()
         try:
             area_id = dao.create_parking_area(new_area)
@@ -19,7 +22,7 @@ class ParkingAreaHandler:
             raise HTTPException(status_code=404, detail="parking_area_id does not exist.")
         return result
 
-    def get_parking_areas(self, bbox: str = None, limit: int = 20, offset: int = 0):
+    def get_parking_areas(self, name: str = None, bbox: str = None, limit: int = 20, offset: int = 0):
         if limit < 0 or offset < 0:
             raise HTTPException(status_code=400, detail="limit and offset must be non-negative integers.")
         
@@ -29,14 +32,13 @@ class ParkingAreaHandler:
                 if len(parts) != 4:
                     raise ValueError
                 min_lon, min_lat, max_lon, max_lat = parts
-                # checking the WGS84 ranges and that min < max
                 if (min_lon >= max_lon or min_lat >= max_lat) or (min_lon < -180 or max_lon > 180 or min_lat < -90 or max_lat > 90):
                     raise ValueError
             except ValueError:
                 raise HTTPException(status_code=400, detail="Invalid query parameter values.")
 
         dao = ParkingAreaDAO()
-        results = dao.get_parking_areas(bbox, limit, offset)
+        results = dao.get_parking_areas(name, bbox, limit, offset)
         
         return {
             "items": results,
