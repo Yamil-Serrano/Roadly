@@ -52,7 +52,7 @@ class VehicleHandler:
             "count": len(vehicles),
         }
     def get_vehicle_by_id(self, vehicle_id: int):
-        if vehicle_id < 0:
+        if vehicle_id <= 0:
             raise HTTPException(
                 status_code=400,
                 detail="Invalid vehicle_id.",
@@ -64,7 +64,7 @@ class VehicleHandler:
         return result
 
     def get_vehicle_current_location(self, vehicle_id: int):
-        if vehicle_id < 0:
+        if vehicle_id <= 0:
             raise HTTPException(status_code=400, detail="vehicle_id is not a positive integer.")
 
         result = VehicleDAO().get_vehicle_current_location(vehicle_id)
