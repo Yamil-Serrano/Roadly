@@ -86,11 +86,19 @@ class LocationPingHandler:
                 raise HTTPException(status_code=404, detail="ping_id or referenced vehicle_id does not exist.")
 
         if "speed_kph" in ping_update and ping_update["speed_kph"] is not None:
-            if ping_update["speed_kph"] < 0:
+            try:
+                speed_val = float(ping_update["speed_kph"])
+                if speed_val < 0:
+                    raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
+            except (ValueError, TypeError):
                 raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
                 
         if "heading_deg" in ping_update and ping_update["heading_deg"] is not None:
-            if ping_update["heading_deg"] < 0 or ping_update["heading_deg"] >= 360:
+            try:
+                heading_val = float(ping_update["heading_deg"])
+                if heading_val < 0 or heading_val >= 360:
+                    raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
+            except (ValueError, TypeError):
                 raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
 
         allowed_fields = ["vehicle_id", "geom", "speed_kph", "heading_deg"]
