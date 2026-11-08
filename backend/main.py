@@ -133,8 +133,8 @@ def get_road_segments(
 
 @app.get("/api/v1/road-segments/geojson")
 def get_road_segments_geojson(
-    limit: int = Query(..., ge=0),
-    offset: int = Query(..., ge=0),
+    limit: int = Query(20, ge=0),
+    offset: int = Query(0, ge=0),
     name: Optional[str] = Query(None),
     min_speed_kph: Optional[int] = Query(None, ge=0),
     max_speed_kph: Optional[int] = Query(None, ge=0),
