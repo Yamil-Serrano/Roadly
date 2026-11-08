@@ -223,13 +223,13 @@ class VehicleDAO:
                         ON vk.vehicle_kind_id = vt.vehicle_kind_id
                     LEFT JOIN fuel_type AS ft
                         ON ft.fuel_type_id = vt.fuel_type_id
-                    LEFT JOIN (
-                        SELECT DISTINCT ON (vehicle_id)
-                            ping_id, vehicle_id, ts, geom, speed_kph, heading_deg
+                    LEFT JOIN LATERAL (
+                        SELECT ping_id, ts, geom, speed_kph, heading_deg
                         FROM location_ping
-                        ORDER BY vehicle_id, ts DESC NULLS LAST, ping_id DESC
-                    ) AS lp
-                        ON lp.vehicle_id = v.vehicle_id
+                        WHERE vehicle_id = v.vehicle_id
+                        ORDER BY ts DESC NULLS LAST, ping_id DESC
+                        LIMIT 1
+                    ) AS lp ON TRUE
                     WHERE v.vehicle_id = %s
                     """,
                     (vehicle_id,),
