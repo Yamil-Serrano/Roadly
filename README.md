@@ -33,6 +33,7 @@ The production database is hosted on **Render**.
 | Database | `roadly_db` |
 | User | `roadly` |
 | Password | `LdZe2UfgNRdpEJSxqhkweHR8hXsqv9uE` |
+| Webservice Link | `https://roadly-m6ve.onrender.com/docs#` |
 
 These credentials correspond to the production database populated with the dataset from Phase I.
 
