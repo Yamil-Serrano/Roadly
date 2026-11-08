@@ -5,8 +5,13 @@ from datetime import datetime
 class TripHandler:
     def create_trip(self, new_trip: Trip):
         # checking that distance is not negative
-        if new_trip.distance_km is not None and new_trip.distance_km < 0:
-            raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
+        if new_trip.distance_km is not None:
+            try:
+                distance_val = float(new_trip.distance_km)
+                if distance_val < 0:
+                    raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
+            except (ValueError, TypeError):
+                raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
 
         # checking that end_ts > start_ts
         try:
@@ -14,7 +19,7 @@ class TripHandler:
             end_dt = datetime.fromisoformat(new_trip.end_ts.replace('Z', '+00:00'))
             if end_dt <= start_dt:
                 raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
-        except ValueError:
+        except (ValueError, TypeError):
             raise HTTPException(status_code=400, detail="Malformed geometry or invalid JSON.")
 
         dao = TripDAO()
@@ -115,7 +120,7 @@ class TripHandler:
             
             if end_dt <= start_dt:
                 raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
-        except ValueError:
+        except (ValueError, TypeError):
             raise HTTPException(status_code=400, detail="Malformed JSON or empty patch payload.")
 
         result = dao.update_trip(trip_id, trip_update)

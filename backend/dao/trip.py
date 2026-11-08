@@ -106,11 +106,11 @@ class TripDAO:
             params.append(vehicle_id)
             
         if from_ts is not None:
-            conditions.append("start_ts >= %s::timestamptz")
+            conditions.append("end_ts >= %s::timestamptz")
             params.append(from_ts)
             
         if to_ts is not None:
-            conditions.append("end_ts <= %s::timestamptz")
+            conditions.append("start_ts <= %s::timestamptz")
             params.append(to_ts)
             
         if conditions:
@@ -198,10 +198,10 @@ class TripDAO:
         params = [vehicle_id]
         
         if from_ts is not None:
-            query += " AND start_ts >= %s::timestamptz"
+            query += " AND end_ts >= %s::timestamptz"
             params.append(from_ts)
         if to_ts is not None:
-            query += " AND end_ts <= %s::timestamptz"
+            query += " AND start_ts <= %s::timestamptz"
             params.append(to_ts)
             
         query += " ORDER BY start_ts DESC LIMIT %s OFFSET %s"
