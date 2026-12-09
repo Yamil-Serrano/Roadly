@@ -46,6 +46,30 @@ class ParkingAreaHandler:
             "offset": offset,
             "count": len(results)
         }
+    def get_parking_areas_geojson(self, name: str = None, bbox: str = None, limit: int = 20, offset: int = 0):
+        if limit < 0 or offset < 0:
+            raise HTTPException(status_code=400, detail="limit and offset must be non-negative integers.")
+
+        if bbox:
+            try:
+                parts = list(map(float, bbox.split(",")))
+                if len(parts) != 4:
+                    raise ValueError
+                min_lon, min_lat, max_lon, max_lat = parts
+                if (min_lon >= max_lon or min_lat >= max_lat) or (min_lon < -180 or max_lon > 180 or min_lat < -90 or max_lat > 90):
+                    raise ValueError
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid query parameter values.")
+
+        dao = ParkingAreaDAO()
+        results = dao.get_parking_areas_geojson(name, bbox, limit, offset)
+
+        return {
+            "items": results,
+            "limit": limit,
+            "offset": offset,
+            "count": len(results)
+        }        
 
     def update_parking_area(self, parking_area_id: int, area_update: dict):
         dao = ParkingAreaDAO()

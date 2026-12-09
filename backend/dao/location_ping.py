@@ -129,6 +129,28 @@ class LocationPingDAO:
             
         return result
 
+    def get_daily_ping_counts(self) -> list[dict]:
+        query = """
+        SELECT (ts AT TIME ZONE 'UTC')::date AS date, COUNT(*) AS count
+        FROM location_ping
+        WHERE ts IS NOT NULL
+        GROUP BY (ts AT TIME ZONE 'UTC')::date
+        ORDER BY date
+        """
+
+        conn = self.pool.getconn()
+        try:
+            with conn.cursor(cursor_factory=DictCursor) as cursor:
+                cursor.execute(query)
+                rows = cursor.fetchall()
+        finally:
+            self.pool.putconn(conn)
+
+        return [
+            {"date": row["date"].strftime("%Y-%m-%d"), "count": row["count"]}
+            for row in rows
+        ]
+
     def update_location_ping(self, ping_id: int, ping_update: dict) -> bool:
         conn = self.pool.getconn()
         cursor = conn.cursor(cursor_factory=DictCursor)
@@ -212,6 +234,46 @@ class LocationPingDAO:
                 data["ts"] = data["ts"].strftime("%Y-%m-%dT%H:%M:%SZ")
             result.append(data)
             
+        return result
+    
+    # this one is used for the latest pings, it returns the latest ping for each vehicle, optionally filtered by a bounding box
+    def get_latest_pings(self, bbox: Optional[str] = None) -> list[dict]:
+        params = []
+        bbox_clause = ""
+        if bbox:
+            min_lon, min_lat, max_lon, max_lat = (float(c) for c in bbox.split(","))
+            bbox_clause = "WHERE ST_Intersects(l.geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))"
+            params = [min_lon, min_lat, max_lon, max_lat]
+
+        query = f"""
+        WITH latest AS (
+            SELECT DISTINCT ON (vehicle_id)
+                   ping_id, vehicle_id, ts, geom, speed_kph, heading_deg
+            FROM location_ping
+            ORDER BY vehicle_id, ts DESC NULLS LAST, ping_id DESC
+        )
+        SELECT l.ping_id, l.vehicle_id, v.plate_number, l.ts,
+               l.speed_kph, l.heading_deg, ST_AsGeoJSON(l.geom) AS geom
+        FROM latest l
+        JOIN vehicle v ON v.vehicle_id = l.vehicle_id
+        {bbox_clause}
+        ORDER BY l.vehicle_id
+        """
+        conn = self.pool.getconn()
+        try:
+            with conn.cursor(cursor_factory=DictCursor) as cursor:
+                cursor.execute(query, tuple(params))
+                rows = cursor.fetchall()
+        finally:
+            self.pool.putconn(conn)
+
+        result = []
+        for row in rows:
+            data = dict(row)
+            data["geom"] = json.loads(data["geom"])
+            if data["ts"]:
+                data["ts"] = data["ts"].strftime("%Y-%m-%dT%H:%M:%SZ")
+            result.append(data)
         return result
         
 

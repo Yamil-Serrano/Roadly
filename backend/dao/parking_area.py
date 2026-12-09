@@ -11,7 +11,6 @@ class ParkingArea(BaseModel):
     capacity: Optional[int] = None
     geom: dict
     created_at: Optional[str] = None
-
 class ParkingAreaDAO:
     def __init__(self):
         self.pool = SimpleConnectionPool(POOL_CONFIG["minconn"],POOL_CONFIG["maxconn"],**PG_DB_CONFIG)
@@ -107,6 +106,49 @@ class ParkingAreaDAO:
                 data["created_at"] = data["created_at"].strftime("%Y-%m-%dT%H:%M:%SZ")
             result.append(data) # returning the raw dictionary
             
+        return result
+
+    def get_parking_areas_geojson(self, name: Optional[str] = None, bbox: Optional[str] = None, limit: int = 20, offset: int = 0) -> List[dict]:
+        conn = self.pool.getconn()
+        cursor = conn.cursor(cursor_factory=DictCursor)
+
+        query = """
+        select parking_area_id, name, capacity, ST_AsGeoJSON(geom) as geom, created_at
+        from parking_area
+        """
+        conditions = []
+        params = []
+
+        if name:
+            conditions.append("name = %s")
+            params.append(name)
+
+        if bbox:
+            coords = bbox.split(",")
+            if len(coords) == 4:
+                conditions.append("ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))")
+                params.extend(coords)
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
+        query += " ORDER BY parking_area_id LIMIT %s OFFSET %s"
+        params.extend([limit, offset])
+
+        cursor.execute(query, tuple(params))
+        rows = cursor.fetchall()
+
+        cursor.close()
+        self.pool.putconn(conn)
+
+        result = []
+        for row in rows:
+            data = dict(row)
+            data["geom"] = json.loads(data["geom"])
+            if data["created_at"]:
+                data["created_at"] = data["created_at"].strftime("%Y-%m-%dT%H:%M:%SZ")
+            result.append(data)
+
         return result
     
     def update_parking_area(self, parking_area_id: int, area_update: dict) -> bool:

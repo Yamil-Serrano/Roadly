@@ -26,6 +26,9 @@ from dao.driver import Driver
 from handler.vehicle_assignment import VehicleAssignmentHandler
 from dao.vehicle_assignment import VehicleAssignment
 
+from handler.user import UserHandler
+from dao.user import User
+
 app = FastAPI()
 
 # GLOBAL EXCEPTION HANDLER
@@ -181,6 +184,15 @@ def get_parking_areas(
 ):
     return parking_handler.get_parking_areas(name, bbox, limit, offset)
 
+@app.get("/api/v1/parking-areas/geojson")
+def get_parking_areas_geojson(
+    name: Optional[str] = Query(None),
+    bbox: Optional[str] = Query(None),
+    limit: int = 20,
+    offset: int = 0
+):
+    return parking_handler.get_parking_areas_geojson(name, bbox, limit, offset)
+
 @app.get("/api/v1/parking-areas/{parking_area_id}")
 def get_parking_area(parking_area_id: int):
     return parking_handler.get_parking_area_by_id(parking_area_id)
@@ -210,6 +222,16 @@ def get_location_pings(
     offset: int = 0
 ):
     return location_ping_handler.get_location_pings(vehicle_id, from_ts, to_ts, bbox, limit, offset)
+
+@app.get("/api/v1/location-pings/daily-counts")
+def get_daily_ping_counts():
+    return location_ping_handler.get_daily_ping_counts()
+
+@app.get("/api/v1/location-pings/latest")
+def get_latest_pings(
+    bbox: Optional[str] = Query(None),
+):
+    return location_ping_handler.get_latest_pings(bbox)
 
 @app.get("/api/v1/location-pings/{ping_id}")
 def get_location_ping_by_id(ping_id: int):
@@ -345,3 +367,17 @@ def update_assignment(assignment_id: int, assignment_update: dict = Body(...)):
 @app.delete("/api/v1/vehicle-assignments/{assignment_id}")
 def delete_assignment(assignment_id: int):
     return assignment_handler.delete_assignment(assignment_id)
+
+# ----------------------------------------------- user endpoints ---------------------------------------------
+
+user_handler = UserHandler()
+
+
+@app.post("/api/v1/signup", status_code=201)
+def signup(credentials: User):
+    return user_handler.signup(credentials.email, credentials.password)
+
+
+@app.post("/api/v1/login")
+def login(credentials: User):
+    return user_handler.login(credentials.email, credentials.password)

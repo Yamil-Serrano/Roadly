@@ -61,6 +61,14 @@ class LocationPingHandler:
             "count": len(results)
         }
 
+    def get_daily_ping_counts(self):
+        dao = LocationPingDAO()
+        results = dao.get_daily_ping_counts()
+        return {
+            "items": results,
+            "count": len(results)
+        }
+
     def get_location_ping_by_id(self, ping_id: int):
         dao = LocationPingDAO()
         result = dao.get_location_ping_by_id(ping_id)
@@ -143,3 +151,26 @@ class LocationPingHandler:
         if not result:
             raise HTTPException(status_code=404, detail="ping_id does not exist.")
         return {"message": "Location ping deleted successfully.", "ping_id": ping_id}
+
+    def get_latest_pings(self, bbox: str = None):
+        if bbox:
+            try:
+                parts = list(map(float, bbox.split(",")))
+                if len(parts) != 4:
+                    raise ValueError
+                min_lon, min_lat, max_lon, max_lat = parts
+
+                if min_lon >= max_lon or min_lat >= max_lat:
+                    raise ValueError
+                if not (-180 <= min_lon <= 180 and -90 <= min_lat <= 90 and -180 <= max_lon <= 180 and -90 <= max_lat <= 90):
+                    raise ValueError
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid query parameter values.")
+
+        dao = LocationPingDAO()
+        results = dao.get_latest_pings(bbox)
+
+        return {
+            "items": results,
+            "count": len(results)
+        }

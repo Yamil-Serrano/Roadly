@@ -18,9 +18,13 @@ The platform supports:
 | Phase | Description | Status |
 |---|---|---|
 | **[`Phase 1`](docs/phase1.md)** | Database schema + ETL from Parquet files | Done |
-| **[`Phase 2`](docs/phase2.md)** | REST API exposing the data | In progress |
-| **Phase 3** | Web dashboard with maps and charts | Planned |
+| **[`Phase 2`](docs/phase2.md)** | REST API exposing the data | Done |
+| **[`Phase 3`](docs/phase3.md)** | Web dashboard with maps and charts | Done |
 
+## Live Links
+
+- **Frontend (Streamlit):** [https://roadly-frontend.onrender.com/](https://roadly-frontend.onrender.com/)
+- **REST API (Swagger UI):** [https://roadly-m6ve.onrender.com/docs](https://roadly-m6ve.onrender.com/docs)
 
 ## Database Credentials
 
@@ -33,9 +37,61 @@ The production database is hosted on **Render**.
 | Database | `roadly_db` |
 | User | `roadly` |
 | Password | `LdZe2UfgNRdpEJSxqhkweHR8hXsqv9uE` |
-| Webservice Link | `https://roadly-m6ve.onrender.com/docs#` |
+| Webservice Link (API) | `https://roadly-m6ve.onrender.com/docs#` |
+| Frontend Link (UI) | `https://roadly-frontend.onrender.com/` |
 
-These credentials correspond to the production database populated with the dataset from Phase I.
+The frontend uses the following API URL in production:
+
+```env
+API_URL=https://roadly-m6ve.onrender.com/api/v1
+```
+
+These credentials correspond to the production database populated with the dataset from Phase I, II, and III.
+
+## Deployment
+
+All three components of Roadly are deployed on Render
+
+- **Database:**  PostgreSQL 17 with PostGIS
+- **Backend:** FastAPI
+- **Frontend:** Streamlit 
+
+Both web services use pip install -r requirements.txt as their build command. 
+
+**Backend Start Command:**
+
+```bash
+uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT
+```
+
+**Frontend Start Command:**
+
+```bash
+streamlit run web_application/app.py --server.address 0.0.0.0 --server.port $PORT
+```
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `DB_HOST` | PostgreSQL database host |
+| `DB_PORT` | PostgreSQL database port |
+| `DB_NAME` | Database name |
+| `DB_USER` | Database username |
+| `DB_PASSWORD` | Database password |
+| `API_URL` | REST API base URL used by the frontend |
+| `PORT` | Service port provided by Render |
+
+
+## Testing
+
+To test the application, access the deployed frontend, register an
+account, and log in. Navigate through the available pages to test
+the maps, bounding box filters, data tables, vehicle breadcrumbs,
+and daily ping chart.
+
+The REST API can also be tested directly through Swagger UI.
+
 
 ## License
 
