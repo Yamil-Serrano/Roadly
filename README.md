@@ -4,6 +4,8 @@ Roadly is a fleet tracking and geospatial analytics platform. It stores GPS
 data from vehicles and provides tools to explore, visualize, and analyze
 movement patterns on a map.
 
+> **⚠️ Educational Project Notice:** This repository was created for the course **CIIC4060/ICOM5016 (Fall 2026)**. The live cloud services (Render, PostgreSQL) were educational resources created by the team and **may no longer be active**. As a result, the live links and database credentials provided below might not work. All code, documentation, and datasets are provided purely for educational purposes. Feel free to use this project as inspiration or reference for **YOUR OWN WORK**.
+
 The platform supports:
 
 - Tracking vehicle locations over time.
@@ -13,18 +15,22 @@ The platform supports:
 - Analyzing movement, speed, and stops across a fleet.
 
 
-## Project Status
+## Demo Screenshot
+<img width="1883" height="929" alt="Screenshot 2026-12-09 190520" src="https://github.com/user-attachments/assets/bd3826cb-c936-48b0-a7a9-3f04ce1a45ff" />
 
-| Phase | Description | Status |
-|---|---|---|
-| **[`Phase 1`](docs/phase1.md)** | Database schema + ETL from Parquet files | Done |
-| **[`Phase 2`](docs/phase2.md)** | REST API exposing the data | Done |
-| **[`Phase 3`](docs/phase3.md)** | Web dashboard with maps and charts | Done |
 
-## Live Links
+## Documentation
 
-- **Frontend (Streamlit):** [https://roadly-frontend.onrender.com/](https://roadly-frontend.onrender.com/)
-- **REST API (Swagger UI):** [https://roadly-m6ve.onrender.com/docs](https://roadly-m6ve.onrender.com/docs)
+The project was built in three phases. Detailed documentation for each phase can be found here:
+
+| Phase | Description |
+| :--- | :--- |
+| **[`Phase 1`](docs/phase1.md)** | Database schema + ETL from Parquet files |
+| **[`Phase 2`](docs/phase2.md)** | REST API exposing the data |
+| **[`Phase 3`](docs/phase3.md)** | Web dashboard with maps and charts |
+
+ **Architecture Note:** The project follows a strict **Model-View-Controller (MVC)** architecture. The Streamlit frontend (View) communicates exclusively with the FastAPI REST API (Controller), which in turn executes raw SQL queries against the PostgreSQL/PostGIS database (Model). The frontend never accesses the database directly.
+
 
 ## Database Credentials
 
@@ -37,14 +43,8 @@ The production database is hosted on **Render**.
 | Database | `roadly_db` |
 | User | `roadly` |
 | Password | `LdZe2UfgNRdpEJSxqhkweHR8hXsqv9uE` |
-| Webservice Link (API) | `https://roadly-m6ve.onrender.com/docs#` |
-| Frontend Link (UI) | `https://roadly-frontend.onrender.com/` |
-
-The frontend uses the following API URL in production:
-
-```env
-API_URL=https://roadly-m6ve.onrender.com/api/v1
-```
+| Webservice Link (API) | https://roadly-m6ve.onrender.com/docs# |
+| Frontend Link (UI) | https://roadly-frontend.onrender.com/ |
 
 These credentials correspond to the production database populated with the dataset from Phase I, II, and III.
 
